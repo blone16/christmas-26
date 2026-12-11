@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Christmas card test harness</title>
+  </head>
+  <body>
+    <button id="open-card" type="button">Open card</button>
+    <canvas id="world" tabindex="0" aria-label="Christmas scene"></canvas>
+    <div id="cards-ui"></div>
+    <output id="card-closes">0</output>
+    <output id="greeting-closes">0</output>
+    <output id="reloads">0</output>
+    <output id="canvas-clicks">0</output>
+    <script type="module">
+      import "/src/style.css";
+      import { createCards } from "/src/cards.js";
+      import { loadContent } from "/src/content.js";
+
+      function increment(id) {
+        const output = document.querySelector(id);
+        output.value = String(Number(output.value) + 1);
+      }
+
+      const cards = createCards({
+        root: document.querySelector("#cards-ui"),
+        onCloseCard: () => increment("#card-closes"),
+        onCloseGreeting: () => increment("#greeting-closes"),
+      });
+      const content = loadContent();
+
+      document
+        .querySelector("#open-card")
+        .addEventListener("click", async () => {
+          cards.showCard((await content).cards[0]);
+        });
+      document.querySelector("#world").addEventListener("click", () => {
+        increment("#canvas-clicks");
+      });
+
+      window.cardHarness = {
+        async showGreeting(canClose) {
+          cards.showGreeting((await content).finale, { canClose });
+        },
+        setGreetingClosable: cards.setGreetingClosable,
+        close: cards.close,
+        showInstruction() {
+          cards.showNotice("Find the bauble with a different shade.", {
+            durationMs: 200,
+          });
+        },
+        showError() {
+          cards.showNotice("Unable to load holiday messages.", {
+            reloadAction: () => increment("#reloads"),
+          });
+        },
+        dispose: cards.dispose,
+      };
+    </script>
+  </body>
+</html>

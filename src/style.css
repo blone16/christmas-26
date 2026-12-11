@@ -1,0 +1,665 @@
+:root {
+  color-scheme: dark;
+  background: #151a2d;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#world {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#world:active {
+  cursor: grabbing;
+}
+#world:focus-visible {
+  outline: 2px solid #d5bc86;
+  outline-offset: -2px;
+}
+
+.christmas-card {
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid #d5bc86;
+  border-radius: 18px;
+  background: #fff8ec;
+  color: #282019;
+  box-shadow: 0 24px 64px #090d1a66;
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.christmas-card[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.christmas-card:not(:modal) {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+  max-height: min(44vh, calc(100vh - 32px));
+  max-height: min(44dvh, calc(100dvh - 32px));
+}
+
+.christmas-card::backdrop {
+  background: #11182d59;
+  backdrop-filter: blur(3px);
+}
+
+.christmas-card__content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+@font-face {
+  font-family: "Christmas Spectral";
+  src: url("/fonts/Spectral-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+.snow-text {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.snow-text canvas:not([hidden]) {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+
+.snow-text--ready h2 {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+#christmas-card-title {
+  margin: 0;
+  font-family: "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  color: #71302f;
+  font-size: clamp(1.5rem, 4.5vw, 2.25rem);
+  line-height: 1.2;
+}
+
+.christmas-card__body {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.christmas-card__close,
+.christmas-notice button {
+  align-self: end;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #285341;
+  border-radius: 8px;
+  background: #285341;
+  color: #fff8ec;
+  cursor: pointer;
+  font:
+    600 1rem system-ui,
+    sans-serif;
+}
+
+.christmas-card :focus-visible,
+.christmas-notice button:focus-visible {
+  outline: 2px solid #a24c33;
+  outline-offset: 2px;
+}
+
+.christmas-card__content:focus-visible {
+  outline-offset: -2px;
+}
+
+.christmas-notice {
+  position: fixed;
+  z-index: 1;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(560px, calc(100% - 32px));
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  border: 1px solid #d5bc86;
+  border-radius: 12px;
+  background: #202235;
+  color: #fff8ec;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.christmas-notice:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.christmas-notice p {
+  margin: 0;
+}
+
+.christmas-notice button {
+  pointer-events: auto;
+}
+
+.christmas-intro,
+.christmas-finale {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  padding: clamp(24px, 6vw, 48px);
+  background: radial-gradient(
+    circle at center,
+    rgba(17, 24, 45, 0.66) 0%,
+    rgba(17, 24, 45, 0.46) 62%,
+    rgba(17, 24, 45, 0.56) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #fff8ec;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-backdrop-filter 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.christmas-intro {
+  cursor: pointer;
+  user-select: none;
+}
+
+.christmas-intro:not([hidden]),
+.christmas-finale:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.christmas-intro--leaving,
+.christmas-finale--leaving {
+  opacity: 0;
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  pointer-events: none;
+}
+
+.christmas-intro--reduced,
+.christmas-intro--reduced.christmas-intro--leaving,
+.christmas-finale--reduced,
+.christmas-finale--reduced.christmas-finale--leaving {
+  transition: none;
+}
+
+.christmas-intro--reduced .christmas-decor__piece,
+.christmas-finale--reduced .christmas-decor__piece {
+  animation: none;
+}
+
+.christmas-intro:focus-visible,
+.christmas-finale:focus-visible {
+  outline: 2px solid #d5bc86;
+  outline-offset: -4px;
+}
+
+@keyframes christmas-decor-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+.christmas-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.christmas-decor__piece {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+
+.christmas-decor__piece--wave,
+.christmas-decor__piece--sparkles {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.christmas-decor__piece--tl,
+.christmas-decor__piece--tr,
+.christmas-decor__piece--bl,
+.christmas-decor__piece--br {
+  width: clamp(140px, 18vw, 240px);
+  height: auto;
+  animation: christmas-decor-float 7s ease-in-out infinite;
+}
+
+.christmas-decor__piece--tl {
+  top: -8px;
+  left: -8px;
+  transform-origin: top left;
+}
+
+.christmas-decor__piece--tr {
+  top: -8px;
+  right: -8px;
+  transform-origin: top right;
+  animation-delay: -2.2s;
+}
+
+.christmas-decor__piece--bl {
+  bottom: -8px;
+  left: -8px;
+  transform-origin: bottom left;
+  animation-delay: -3.5s;
+}
+
+.christmas-decor__piece--br {
+  bottom: -8px;
+  right: -8px;
+  transform-origin: bottom right;
+  animation-delay: -1.4s;
+}
+
+.christmas-intro__stack,
+.christmas-finale__stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(12px, 2.5vh, 22px);
+  max-width: min(640px, 100%);
+}
+
+.christmas-intro__eyebrow,
+.christmas-intro__title,
+.christmas-intro__subtitle,
+.christmas-finale__eyebrow,
+.christmas-finale__title,
+.christmas-finale__body {
+  text-shadow:
+    0 2px 18px rgba(10, 14, 28, 0.85),
+    0 1px 3px rgba(10, 14, 28, 0.9);
+}
+
+.christmas-intro__eyebrow,
+.christmas-finale__eyebrow {
+  margin: 0;
+  font-family: "Cormorant Garamond", "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(0.75rem, 1.5vw, 0.95rem);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #d5bc86;
+}
+
+.christmas-intro__title {
+  margin: 0;
+  font-family: "Cormorant Garamond", "Christmas Spectral", Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(3rem, 10vw, 6.5rem);
+  line-height: 0.95;
+  letter-spacing: 0.08em;
+  color: #fff8ec;
+}
+
+.christmas-intro__subtitle {
+  margin: 0;
+  max-width: 34ch;
+  font-family: "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(1rem, 2.2vw, 1.25rem);
+  line-height: 1.5;
+  color: rgba(255, 248, 236, 0.88);
+}
+
+.christmas-intro__cta {
+  margin: clamp(8px, 2vh, 16px) 0 0;
+  padding: 10px 28px;
+  border: 1px solid rgba(213, 188, 134, 0.72);
+  border-radius: 999px;
+  background: rgba(21, 26, 45, 0.66);
+  box-shadow: 0 8px 24px rgba(9, 13, 26, 0.45);
+  font-family: "Cormorant Garamond", "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
+  letter-spacing: 0.16em;
+  color: #fff8ec;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.christmas-intro:hover .christmas-intro__cta {
+  background: rgba(255, 248, 236, 0.12);
+  border-color: #fff8ec;
+}
+
+.christmas-finale__title {
+  margin: 0;
+  font-family: "Cormorant Garamond", "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(2.25rem, 6.5vw, 4.25rem);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: #fff8ec;
+}
+
+.christmas-finale__body {
+  margin: 0;
+  max-width: 44ch;
+  font-family: "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(1rem, 2.4vw, 1.2rem);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  color: rgba(255, 248, 236, 0.9);
+}
+
+.christmas-finale__close {
+  margin-top: clamp(8px, 2vh, 16px);
+  min-height: 44px;
+  padding: 10px 28px;
+  border: 1px solid #d5bc86;
+  border-radius: 999px;
+  background: #285341;
+  color: #fff8ec;
+  box-shadow: 0 12px 32px rgba(9, 13, 26, 0.55);
+  cursor: pointer;
+  font-family: "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.christmas-finale__close:hover {
+  background: #2e6b4f;
+  border-color: #fff8ec;
+}
+
+.christmas-finale__close:focus-visible {
+  outline: 2px solid #d5bc86;
+  outline-offset: 3px;
+}
+
+.christmas-finale__morph {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.christmas-finale--assembling {
+  animation: christmas-finale-backdrop 1400ms cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+@keyframes christmas-finale-backdrop {
+  from {
+    background: rgba(17, 24, 45, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+  to {
+    background: radial-gradient(
+      circle at center,
+      rgba(17, 24, 45, 0.66) 0%,
+      rgba(17, 24, 45, 0.46) 62%,
+      rgba(17, 24, 45, 0.56) 100%
+    );
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
+
+.christmas-finale .christmas-decor {
+  opacity: 0;
+  filter: blur(6px) brightness(1.3);
+  transition:
+    opacity 1100ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.christmas-finale .christmas-finale__eyebrow,
+.christmas-finale .christmas-finale__title,
+.christmas-finale .christmas-finale__body {
+  opacity: 0;
+  filter: blur(6px) brightness(1.35);
+  transition:
+    opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.christmas-finale .christmas-finale__close {
+  opacity: 0;
+  transform: scale(0.94);
+  filter: blur(4px) brightness(1.3);
+  transition:
+    opacity 1000ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1000ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1000ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.christmas-finale--decor-in .christmas-decor,
+.christmas-finale--revealed .christmas-decor {
+  opacity: 1;
+  filter: blur(0px) brightness(1);
+}
+
+.christmas-finale--text-in .christmas-finale__eyebrow,
+.christmas-finale--text-in .christmas-finale__title,
+.christmas-finale--text-in .christmas-finale__body,
+.christmas-finale--revealed .christmas-finale__eyebrow,
+.christmas-finale--revealed .christmas-finale__title,
+.christmas-finale--revealed .christmas-finale__body {
+  opacity: 1;
+  filter: blur(0px) brightness(1);
+}
+
+.christmas-finale--button-in .christmas-finale__close,
+.christmas-finale--revealed .christmas-finale__close {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px) brightness(1);
+}
+
+@keyframes christmas-prompt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.christmas-minigame-prompt {
+  position: fixed;
+  z-index: 1;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid #d5bc86;
+  border-radius: 999px;
+  background: rgba(21, 26, 45, 0.92);
+  color: #fff8ec;
+  box-shadow: 0 12px 32px rgba(9, 13, 26, 0.55);
+  cursor: pointer;
+  font-family: "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0.03em;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+
+.christmas-minigame-prompt:not([hidden]) {
+  animation: christmas-prompt-in 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.christmas-minigame-prompt:hover {
+  background: rgba(21, 26, 45, 1);
+  border-color: #fff8ec;
+}
+
+.christmas-minigame-prompt:active {
+  transform: translateY(1px);
+}
+
+.christmas-minigame-prompt:focus-visible {
+  outline: 2px solid #d5bc86;
+  outline-offset: 3px;
+}
+
+.christmas-card3d__close {
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 10px 24px;
+  border: 1px solid #d5bc86;
+  border-radius: 999px;
+  background: #285341;
+  color: #fff8ec;
+  box-shadow: 0 12px 32px rgba(9, 13, 26, 0.55);
+  cursor: pointer;
+  font-family: "Christmas Spectral", Georgia, serif;
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: 0.03em;
+}
+
+.christmas-card3d__close:hover {
+  border-color: #fff8ec;
+}
+
+.christmas-card3d__close:focus-visible {
+  outline: 2px solid #d5bc86;
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .christmas-decor__piece--tl,
+  .christmas-decor__piece--tr,
+  .christmas-decor__piece--bl,
+  .christmas-decor__piece--br {
+    width: 152px;
+    transform: scale(0.68);
+  }
+  .christmas-decor__piece--tl {
+    top: -12px;
+    left: -12px;
+  }
+  .christmas-decor__piece--tr {
+    top: -12px;
+    right: -12px;
+  }
+  .christmas-decor__piece--bl {
+    bottom: -12px;
+    left: -12px;
+  }
+  .christmas-decor__piece--br {
+    bottom: -12px;
+    right: -12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-intro,
+  .christmas-intro--leaving,
+  .christmas-finale,
+  .christmas-finale--leaving,
+  .christmas-finale .christmas-decor,
+  .christmas-finale .christmas-finale__eyebrow,
+  .christmas-finale .christmas-finale__title,
+  .christmas-finale .christmas-finale__body,
+  .christmas-finale .christmas-finale__close {
+    animation: none;
+    transition: none;
+    filter: none;
+  }
+  .christmas-finale:not([hidden]) .christmas-decor,
+  .christmas-finale:not([hidden]) .christmas-finale__eyebrow,
+  .christmas-finale:not([hidden]) .christmas-finale__title,
+  .christmas-finale:not([hidden]) .christmas-finale__body,
+  .christmas-finale:not([hidden]) .christmas-finale__close {
+    opacity: 1;
+    transform: none;
+  }
+  .christmas-decor__piece {
+    animation: none;
+  }
+  .christmas-minigame-prompt,
+  .christmas-minigame-prompt:not([hidden]) {
+    animation: none;
+    transition: none;
+  }
+}

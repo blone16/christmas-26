@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "id": "card-1",
+      "ornamentId": "bauble-1",
+      "title": "First Lights",
+      "body": "May the warm golden glow tonight brighten every quiet corner of your home and heart."
+    },
+    {
+      "id": "card-2",
+      "ornamentId": "bauble-2",
+      "title": "Winter Warmth",
+      "body": "In the crisp winter chill, may you always find warm tea, bright laughter, and peaceful company."
+    },
+    {
+      "id": "card-3",
+      "ornamentId": "bauble-3",
+      "title": "Wishes Beneath the Tree",
+      "body": "Each shimmering bauble carries a gentle wish: may every hope you hold close come into bloom."
+    },
+    {
+      "id": "card-4",
+      "ornamentId": "bauble-4",
+      "title": "Gathered Together",
+      "body": "May these final days of the year slow down enough for you to savor every moment with the ones you love."
+    },
+    {
+      "id": "card-5",
+      "ornamentId": "bauble-5",
+      "title": "Peaceful Carols",
+      "body": "As holiday melodies drift through the air, may you keep a bright spirit and a gentle heart."
+    }
+  ],
+  "finale": {
+    "title": "Merry Christmas",
+    "body": "Under a starlit winter sky, wishing you a peaceful, warm, and joyful holiday season."
+  }
+}

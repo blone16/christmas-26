@@ -1,0 +1,8 @@
+node_modules/
+dist/
+test-results/
+.superpowers/
+christmas-pack-01/
+christmas-pack-02/
+.DS_Store
+*.log
