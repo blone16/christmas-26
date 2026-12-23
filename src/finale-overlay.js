@@ -1,5 +1,8 @@
 import { createFestiveDecor } from "./festive-decor.js";
-import { createStardustMorph } from "./stardust-morph.js";
+import {
+  createStardustMorph,
+  getMorphRevealProgress,
+} from "./stardust-morph.js";
 
 const FADE_DURATION_MS = 450;
 
@@ -108,21 +111,17 @@ export function createFinaleOverlay({ root, reducedMotion = false, onClose }) {
     body.textContent = String(finale?.body ?? "");
     overlay.classList.remove("christmas-finale--leaving");
     overlay.hidden = false;
+    overlay.style.setProperty?.("--assembly-reveal", "0");
     overlay.classList.add("christmas-finale--assembling");
     overlay.focus?.({ preventScroll: true });
 
     stardustMorph.play({
       onProgress(progress) {
         if (disposed || overlay.hidden || leaving) return;
-        if (progress >= 0.42) {
-          overlay.classList.add("christmas-finale--decor-in");
-        }
-        if (progress >= 0.54) {
-          overlay.classList.add("christmas-finale--text-in");
-        }
-        if (progress >= 0.68) {
-          overlay.classList.add("christmas-finale--button-in");
-        }
+        overlay.style.setProperty?.(
+          "--assembly-reveal",
+          String(getMorphRevealProgress(progress)),
+        );
       },
       onComplete() {
         if (disposed || overlay.hidden || leaving) return;
@@ -181,7 +180,12 @@ export function createFinaleOverlay({ root, reducedMotion = false, onClose }) {
   overlay.addEventListener(
     "transitionend",
     (event) => {
-      if (event.target !== overlay || event.propertyName !== "opacity") return;
+      if (
+        !leaving ||
+        event.target !== overlay ||
+        event.propertyName !== "opacity"
+      )
+        return;
       finishHide();
     },
     listenerOptions,

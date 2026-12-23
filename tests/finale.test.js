@@ -190,8 +190,8 @@ test("createFinale (reducedMotion: false) drives vortex, full-screen overflow du
     );
     const bokehPoints = pointsObjects.find((p) => p.name === "FinaleWarmBokeh");
     assert.ok(vortexPoints && overflowPoints && bokehPoints);
-    assert.ok(vortexPoints.geometry.getAttribute("position").count >= 3500);
-    assert.ok(overflowPoints.geometry.getAttribute("position").count >= 1500);
+    assert.ok(vortexPoints.geometry.getAttribute("position").count >= 1000);
+    assert.ok(overflowPoints.geometry.getAttribute("position").count >= 750);
     assert.ok(bokehPoints.geometry.getAttribute("position").count >= 60);
 
     for (const obj of [vortexPoints, overflowPoints, bokehPoints]) {

@@ -1,5 +1,6 @@
 ﻿import { defineConfig } from "vite";
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === "build" || isPreview ? "/christmas-26/" : "/",
   build: {
     chunkSizeWarningLimit: 650,
     rolldownOptions: {
@@ -10,4 +11,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

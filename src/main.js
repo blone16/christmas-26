@@ -10,6 +10,8 @@ import { createMinigamePrompt } from "./minigame-prompt.js";
 import { ORNAMENT_LAYOUT } from "./ornament-layout.js";
 import { createOrnaments } from "./ornaments.js";
 import { createWorld } from "./world.js";
+import { createSnowfall } from "./snow.js";
+import { createAudio } from "./audio.js";
 
 const INITIAL_HINT =
   "Find the bauble with a slightly different shade. Drag to orbit, scroll or pinch to zoom.";
@@ -18,6 +20,9 @@ const canvas = document.querySelector("#world");
 const cardsRoot = document.querySelector("#cards-ui");
 const world = createWorld(canvas);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const snowfall = createSnowfall({ world, reducedMotion });
+const audio = createAudio({ root: cardsRoot });
+let selectionTimer;
 
 let state = createGameState();
 let content = null;
@@ -45,6 +50,9 @@ const card3d = createCard3D({
   onClose() {
     if (state.phase === "card") dispatch({ type: "CLOSE_CARD" });
   },
+  onCloseStart() {
+    audio.play("close");
+  },
 });
 
 const finaleOverlay = createFinaleOverlay({
@@ -59,6 +67,7 @@ const intro = createIntro({
   root: cardsRoot,
   reducedMotion,
   onEnter() {
+    audio.play("enter");
     if (state.phase === "intro") dispatch({ type: "ENTER_SCENE" });
   },
 });
@@ -71,6 +80,9 @@ const minigamePrompt = createMinigamePrompt({
 });
 
 function applyPhaseTransition(prevPhase, nextState) {
+  ornaments?.setInteractive(
+    ["exploring", "searching", "complete"].includes(nextState.phase),
+  );
   switch (nextState.phase) {
     case "intro":
       world.setTreeHighlight(false);
@@ -108,6 +120,7 @@ function applyPhaseTransition(prevPhase, nextState) {
       break;
     }
     case "card":
+      audio.play("paper");
       cards.hideNotice();
       world.setTreeHighlight(true);
       world.controls.enabled = false;
@@ -116,6 +129,7 @@ function applyPhaseTransition(prevPhase, nextState) {
       card3d.show(content.cards[nextState.round]);
       break;
     case "finale":
+      audio.play("sparkle");
       if (prevPhase === "card") card3d.close();
       cards.hideNotice();
       finaleOverlay.hide();
@@ -230,9 +244,25 @@ async function start() {
       world,
       layout: ORNAMENT_LAYOUT,
       reducedMotion,
+      onTap() {
+        if (state.phase === "exploring" || state.phase === "complete")
+          audio.play("tap");
+      },
       onSelect(ornamentId) {
-        if (state.phase === "searching")
+        if (state.phase !== "searching" || selectionTimer !== undefined) return;
+        const correct = ornamentId === getTargetId(state, content);
+        audio.play(correct ? "correct" : "tap");
+        if (!correct || reducedMotion) {
           dispatch({ type: "SELECT", ornamentId });
+          return;
+        }
+        // Let the tapped bauble move before the card covers the tree.
+        ornaments.setEnabled(false);
+        selectionTimer = setTimeout(() => {
+          selectionTimer = undefined;
+          if (!disposed && state.phase === "searching")
+            dispatch({ type: "SELECT", ornamentId });
+        }, 260);
       },
     });
   } catch (error) {
@@ -252,10 +282,13 @@ start();
 function dispose() {
   if (disposed) return;
   disposed = true;
+  clearTimeout(selectionTimer);
+  audio.dispose();
   window.removeEventListener("pagehide", pageHidden);
   intro.dispose();
   minigamePrompt.dispose();
   card3d.dispose();
+  snowfall.dispose();
   finaleOverlay.dispose();
   cards.dispose();
   finale.dispose();

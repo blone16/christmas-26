@@ -13,7 +13,12 @@ function canvasEvent(canvas, type, details) {
   canvas.dispatchEvent(Object.assign(new Event(type), details));
 }
 
-function fixture({ withPulse = false, reducedMotion = false } = {}) {
+function fixture({
+  withPulse = false,
+  reducedMotion = false,
+  extraCandy = false,
+  withOtherTree = false,
+} = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
   camera.position.set(0.5, 0, 8);
@@ -30,7 +35,7 @@ function fixture({ withPulse = false, reducedMotion = false } = {}) {
 
   const front = new THREE.SphereGeometry(0.65, 12, 8).toNonIndexed();
   const rear = front.clone().translate(0, 0, -2);
-  const garland = front.clone().translate(3, 0, 0);
+  const garland = front.clone().translate(extraCandy ? 1.8 : 3, 0, 0);
   const geometry = mergeGeometries([front, rear, garland], true);
   // A single Candy group contains both native baubles.
   geometry.groups[0].count += geometry.groups[1].count;
@@ -41,11 +46,23 @@ function fixture({ withPulse = false, reducedMotion = false } = {}) {
     color: "#b62236",
     map: new THREE.Texture(),
   });
-  const garlandMaterial = new THREE.MeshStandardMaterial({ name: "Garland" });
+  const garlandMaterial = new THREE.MeshStandardMaterial({
+    name: extraCandy ? "Candy" : "Garland",
+  });
   const toys = new THREE.Mesh(geometry, [candy, garlandMaterial]);
   toys.name = "toys";
   toys.position.x = 0.5;
   scene.add(toys);
+  let otherTree;
+  if (withOtherTree) {
+    otherTree = new THREE.Mesh(
+      front.clone(),
+      new THREE.MeshStandardMaterial({ name: "Candy", color: "#b62236" }),
+    );
+    otherTree.name = "Christmass_tree_outdoor_002_toys.001";
+    otherTree.position.set(2.3, 0, 0);
+    scene.add(otherTree);
+  }
   const triangleCount = front.getAttribute("position").count / 3;
   const indices = (start) =>
     Array.from({ length: triangleCount }, (_, i) => start + i);
@@ -61,6 +78,7 @@ function fixture({ withPulse = false, reducedMotion = false } = {}) {
     },
   };
   const selected = [];
+  const tapped = [];
   const frameCallbacks = new Set();
   const activeAnimations = new Set();
   let invalidations = 0;
@@ -113,6 +131,7 @@ function fixture({ withPulse = false, reducedMotion = false } = {}) {
     layout,
     reducedMotion,
     onSelect: (id) => selected.push(id),
+    onTap: (id) => tapped.push(id),
   });
   ornaments.setEnabled(true);
 
@@ -122,6 +141,8 @@ function fixture({ withPulse = false, reducedMotion = false } = {}) {
   }
 
   return {
+    otherTree,
+    tapped,
     canvas,
     candy,
     garlandMaterial,
@@ -135,6 +156,97 @@ function fixture({ withPulse = false, reducedMotion = false } = {}) {
     world,
   };
 }
+
+for (const target of ["front", "rear"]) {
+  test(`tapping a ${target === "front" ? "correct" : "wrong"} bauble shakes around its own anchor and settles after selection disables`, () => {
+    const { ornaments, world, tap } = fixture({ withPulse: true });
+    ornaments.setTarget(target);
+    const mesh = ornaments.getObject("front");
+    const position = mesh.position.clone();
+    const quaternion = mesh.quaternion.clone();
+    tap();
+    world.step(0.05);
+    assert.ok(mesh.quaternion.angleTo(quaternion) > 0.01);
+    assert.ok(mesh.position.distanceTo(position) > 0.001);
+    ornaments.setEnabled(false);
+    for (let i = 0; i < 8; i++) world.step(0.1);
+    assert.ok(mesh.position.distanceTo(position) < 1e-9);
+    assert.ok(mesh.quaternion.angleTo(quaternion) < 1e-9);
+    assert.equal(world.activeCount, 0);
+    ornaments.dispose();
+  });
+}
+
+test("baubles still shake when game selection is off, but modal interaction blocking stops new taps", () => {
+  const { ornaments, world, tap, selected, tapped } = fixture({
+    withPulse: true,
+  });
+  ornaments.setEnabled(false);
+  const mesh = ornaments.getObject("front");
+  tap();
+  world.step(0.05);
+  assert.ok(Math.abs(mesh.rotation.z) > 0.01);
+  assert.deepEqual(selected, []);
+  assert.deepEqual(tapped, ["front"]);
+  for (let i = 0; i < 8; i++) world.step(0.1);
+  ornaments.setInteractive(false);
+  tap();
+  world.step(0.05);
+  assert.ok(Math.abs(mesh.rotation.z) < 1e-9);
+  assert.deepEqual(tapped, ["front"]);
+  ornaments.dispose();
+});
+
+test("a bauble on another tree shakes outside the game and releases its cloned geometry", () => {
+  const { ornaments, world, tap, selected, tapped, otherTree } = fixture({
+    withPulse: true,
+    withOtherTree: true,
+  });
+  ornaments.setEnabled(false);
+  const clone = otherTree.geometry;
+  const positions = Array.from(clone.getAttribute("position").array);
+  const material = otherTree.material;
+  tap(172, 120);
+  world.step(0.05);
+  assert.notDeepEqual(
+    Array.from(clone.getAttribute("position").array),
+    positions,
+  );
+  assert.deepEqual(selected, []);
+  assert.deepEqual(tapped, [null]);
+  assert.equal(otherTree.material, material);
+  for (let i = 0; i < 8; i++) world.step(0.1);
+  assert.deepEqual(Array.from(clone.getAttribute("position").array), positions);
+  let released = 0;
+  clone.addEventListener("dispose", () => released++);
+  ornaments.dispose();
+  assert.notEqual(otherTree.geometry, clone);
+  assert.deepEqual(
+    Array.from(otherTree.geometry.getAttribute("position").array),
+    positions,
+  );
+  assert.equal(released, 1);
+});
+
+test("a decorative bauble also shakes without moving the rest of the tree or selecting a target", () => {
+  const { ornaments, world, tap, toys, selected } = fixture({
+    withPulse: true,
+    extraCandy: true,
+  });
+  const attribute = toys.geometry.getAttribute("position");
+  const original = Array.from(attribute.array);
+  const position = toys.position.clone();
+  ornaments.setTarget("front");
+  tap(172, 120);
+  assert.deepEqual(selected, [null]);
+  world.step(0.05);
+  assert.notDeepEqual(Array.from(attribute.array), original);
+  assert.ok(toys.position.equals(position));
+  for (let i = 0; i < 8; i++) world.step(0.1);
+  assert.deepEqual(Array.from(attribute.array), original);
+  assert.equal(world.activeCount, 0);
+  ornaments.dispose();
+});
 
 function addBlocker(scene) {
   const blocker = new THREE.Mesh(

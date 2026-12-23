@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Pencil card rendering check</title>
+  </head>
+  <body>
+    <canvas id="world" tabindex="0" aria-label="Christmas scene"></canvas>
+    <div id="cards-ui"></div>
+    <script type="module">
+      import "/src/style.css";
+      import { createWorld } from "/src/world.js";
+      import { createCard3D } from "/src/card3d.js";
+      import { loadContent } from "/src/content.js";
+      const world = createWorld(document.querySelector("#world"));
+      let closes = 0;
+      const cards = createCard3D({
+        world,
+        root: document.querySelector("#cards-ui"),
+        onClose() {
+          closes++;
+        },
+      });
+      const content = await loadContent();
+      await world.ready;
+      world.controls.enabled = false;
+      window.cardHarness = {
+        show(index) {
+          cards.show(content.cards[index]);
+        },
+        close() {
+          cards.close();
+        },
+        get closes() {
+          return closes;
+        },
+      };
+      window.addEventListener(
+        "pagehide",
+        () => {
+          cards.dispose();
+          world.dispose();
+        },
+        { once: true },
+      );
+    </script>
+  </body>
+</html>

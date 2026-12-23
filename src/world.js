@@ -1,3 +1,4 @@
+import { assetUrl } from "./asset-url.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
@@ -229,7 +230,7 @@ async function loadObjAsset(
   { lanternEmission = false } = {},
 ) {
   const manager = new THREE.LoadingManager();
-  const path = "/models/pack01/";
+  const path = assetUrl("models/pack01/");
   const library = await new MTLLoader(manager)
     .setPath(path)
     .loadAsync(`${baseName}.mtl`);

@@ -1,4 +1,11 @@
 export const MORPH_DURATION = 3.8;
+const MORPH_ARRIVAL = 0.84;
+
+// Share the final handoff between the particle renderer and the real UI.
+export function getMorphRevealProgress(progress) {
+  if (!Number.isFinite(progress)) return 0;
+  return smoothstep01((progress - MORPH_ARRIVAL) / (1 - MORPH_ARRIVAL));
+}
 
 const TEXT_TARGET_BUDGET = 850;
 const BUTTON_TARGET_COUNT = 220;
@@ -74,7 +81,7 @@ export function getMorphParticleState(progress, particle) {
     };
   }
 
-  const span = Math.max(0.05, 1 - particle.delay);
+  const span = Math.max(0.05, MORPH_ARRIVAL - particle.delay);
   const localRaw = clamp((p - particle.delay) / span, 0, 1);
   const t = smoothstep01(localRaw);
   const tailRaw = clamp((p - 0.045 - particle.delay) / span, 0, 1);
@@ -114,7 +121,7 @@ export function getMorphParticleState(progress, particle) {
   const entryFade = smoothstep01(p / 0.1);
   const arrivalSparkle =
     1 + 0.45 * Math.exp(-Math.pow((localRaw - 0.82) / 0.12, 2));
-  const revealFade = 1 - smoothstep01((p - 0.8) / 0.2);
+  const revealFade = 1 - getMorphRevealProgress(p);
   const alpha = clamp(entryFade * arrivalSparkle * revealFade * 0.95, 0, 1);
 
   return { x, y, size, alpha, tailX, tailY };

@@ -4,7 +4,7 @@ import { chromium, expect } from "@playwright/test";
 
 const SITE_URL = process.env.SITE_URL || "http://127.0.0.1:5173";
 const SCREENSHOT_DIR = new URL(
-  "../docs/research/christmas-scene/",
+  "../test-results/browser/",
   import.meta.url,
 );
 const CONTENT = JSON.parse(
@@ -313,10 +313,13 @@ async function clickRoundAndClose(
   }
 
   await expect(closeButton).toBeHidden();
+  await expect(page.locator('.sr-only[role="status"]')).toHaveAttribute(
+    "hidden",
+    "",
+    { timeout: 10000 },
+  );
   if (reducedMotion) {
     await settleReducedMotion(page);
-  } else {
-    await page.waitForTimeout(1050);
   }
 
   if (round < CONTENT.cards.length - 1) {
@@ -406,7 +409,11 @@ async function runHappyPath() {
     await page.screenshot({ path: screenshotPath("card-1440x1000.png") });
     await closeButton.dblclick();
     await expect(closeButton).toBeHidden();
-    await page.waitForTimeout(600);
+    await expect(page.locator('.sr-only[role="status"]')).toHaveAttribute(
+      "hidden",
+      "",
+      { timeout: 10000 },
+    );
 
     // Rounds 2-5 (doubleClose on round 2, checkCard5Holds on round 5).
     for (let round = 1; round < CONTENT.cards.length; round++) {
@@ -429,6 +436,10 @@ async function runHappyPath() {
     });
     await expect(page.locator(".christmas-finale__morph")).toBeVisible();
     await page.waitForTimeout(1600);
+    await expect(page.locator(".christmas-finale__title")).toHaveCSS(
+      "opacity",
+      "0",
+    );
     await page.screenshot({
       path: screenshotPath("stardust-morph-1440x1000.png"),
     });
@@ -441,7 +452,12 @@ async function runHappyPath() {
     await finaleClose.click();
     await expect(finaleDialog).toBeHidden({ timeout: 3000 });
     await expect(page.locator("#world")).toBeFocused();
-    await expect(page.getByRole("button")).toHaveCount(0);
+    await expect(page.getByRole("button")).toHaveCount(1);
+    await expect(page.locator(".christmas-audio")).toBeVisible();
+    await expect(page.locator(".christmas-audio")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await page.waitForTimeout(600);
     await page.screenshot({ path: screenshotPath("complete-1440x1000.png") });
 
@@ -580,7 +596,11 @@ async function runMobileAndRotationScenario() {
     await page.waitForTimeout(200);
     await closeButton.tap();
     await expect(closeButton).toBeHidden();
-    await page.waitForTimeout(900);
+    await expect(page.locator('.sr-only[role="status"]')).toHaveAttribute(
+      "hidden",
+      "",
+      { timeout: 10000 },
+    );
 
     for (let round = 1; round < CONTENT.cards.length; round++) {
       await clickRoundAndClose(page, round, { useTouch: true });

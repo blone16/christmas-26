@@ -2,6 +2,58 @@
   color-scheme: dark;
   background: #151a2d;
 }
+.christmas-audio {
+  position: fixed;
+  z-index: 20;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(213, 188, 134, 0.55);
+  border-radius: 50%;
+  color: #e2cfaa;
+  background: rgba(21, 26, 45, 0.85);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.christmas-audio[hidden] {
+  display: none;
+}
+.christmas-audio svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.christmas-audio[data-enabled="true"] .sound-muted,
+.christmas-audio[data-enabled="false"] .sound-waves {
+  display: none;
+}
+.christmas-audio:focus-visible {
+  outline: 2px solid #fff8ec;
+  outline-offset: 3px;
+}
+.christmas-audio-credit {
+  position: fixed;
+  z-index: 20;
+  top: max(66px, calc(env(safe-area-inset-top) + 50px));
+  right: max(16px, env(safe-area-inset-right));
+  color: #d5bc86;
+  font:
+    10px/1.5 "Segoe UI",
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  pointer-events: auto;
+}
+.christmas-audio-credit[hidden] {
+  display: none;
+}
 html,
 body {
   margin: 0;
@@ -511,6 +563,19 @@ body {
   opacity: 1;
   transform: scale(1);
   filter: blur(0px) brightness(1);
+}
+
+/* The morph clock controls the handoff after every particle has arrived.
+   Keep targets in their final positions while sampling and assembling. */
+.christmas-finale--assembling .christmas-decor,
+.christmas-finale--assembling .christmas-finale__eyebrow,
+.christmas-finale--assembling .christmas-finale__title,
+.christmas-finale--assembling .christmas-finale__body,
+.christmas-finale--assembling .christmas-finale__close {
+  opacity: var(--assembly-reveal, 0);
+  transform: none;
+  filter: none;
+  transition: none;
 }
 
 @keyframes christmas-prompt-in {

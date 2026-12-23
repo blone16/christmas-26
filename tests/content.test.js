@@ -145,19 +145,22 @@ test("loadContent fetches JSON and validates the result", async () => {
   );
 });
 
-test("the checked-in Christmas JSON satisfies the content contract in English", async () => {
+test("the checked-in content has Vietnamese reminder cards and the approved finale message", async () => {
   const raw = await readFile(
     new URL("../public/content/christmas.json", import.meta.url),
     "utf8",
   );
 
   const content = validateContent(JSON.parse(raw));
-  assert.equal(content.finale.title, "Merry Christmas");
-
-  for (const entry of [...content.cards, content.finale]) {
-    for (const field of [entry.title, entry.body]) {
-      assert.equal(field.includes("Giáng sinh"), false);
-      assert.match(field, /^[\x20-\x7E\n]+$/);
-    }
-  }
+  assert.deepEqual(content.finale, {
+    title: "Merry Christmas",
+    body: "Gửi chị một chút không khí Giáng sinh giữa những ngày cuối năm bận rộn. Với em, chị là người mà chỉ cần nhìn thấy thôi cũng thấy nhẹ lòng hơn. Cảm ơn chị vì sự dịu dàng và năng lượng tích cực chị mang đến. Mong những điều tốt đẹp cũng sẽ tìm đến chị, để chị luôn cảm thấy bình yên và được trân trọng, không chỉ trong mùa Noel này. Giáng sinh vui vẻ nhé chị!",
+  });
+  assert.equal(content.cards[0].title, "Nước");
+  assert.equal(content.cards[4].title, "Giấc ngủ");
+  assert.deepEqual(
+    content.cards.map((card) => card.illustration),
+    [0, 1, 2, 3, 4],
+  );
+  assert.ok(content.cards.every((card) => card.language === "vi"));
 });

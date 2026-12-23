@@ -1,55 +1,62 @@
-# A Little Christmas — Interactive 3D Diorama
+# A Little Christmas
 
-An interactive Three.js winter Christmas diorama built with Vite. Visitors enter through a blurred illustrated holiday overlay, explore the warmly lit snowy village with flickering lantern pools, and find five subtly distinct glowing baubles on the highlighted pine tree to reveal hinged 3D greeting cards—culminating in an overflowing stardust vortex that coalesces into the final Season's Greetings overlay.
+An interactive Christmas scene built with Three.js and Vite. Find five baubles to open illustrated cards, then reveal the final greeting. Includes snow, stardust, piano music, and sound effects.
 
-## Holiday Content (`public/content/christmas.json`)
+## Run locally
 
-All card messages and the finale greeting live in `public/content/christmas.json` (reloaded on page load with no backend or persisted progress):
-
-- `version`: `1`
-- `cards`: array of **5** entries in reveal order:
-  - `id`: unique non-empty identifier (`"card-1"` … `"card-5"`)
-  - `ornamentId`: unique permutation of `"bauble-1"` … `"bauble-5"`
-  - `title`: non-empty card heading
-  - `body`: non-empty greeting text (plain text with newlines preserved)
-- `finale`: `{ title, body }` displayed in the finale greeting overlay
-
-## Assets
-
-- Diorama and lantern models/textures (`environment.obj`, `environment.mtl`, `Light_001.obj`, `Light_002.obj`, and `Textures/`) in `public/models/pack01/`
-- Typography (`/fonts/Spectral-SemiBold.ttf` + `OFL.txt`) in `public/fonts/`
-
-## Development & Build
+Use Node.js 24.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173/`. Drag to orbit, scroll or pinch to zoom.
+Open http://127.0.0.1:5173/.
 
-Build and preview production output:
+## Build and preview
 
 ```sh
 npm run build
 npm run preview
 ```
 
-## Testing
+Open http://127.0.0.1:4173/christmas-26/. The production build uses `/christmas-26/` for GitHub Pages. Local development uses `/`.
 
-- Unit tests (`node:test`):
-  ```sh
-  npm test
-  ```
-- End-to-end Chrome WebGL & visual flow verification (requires Chrome and a running server, default `http://127.0.0.1:5173` or set `SITE_URL`):
-  ```sh
-  npm run test:browser
-  ```
-- Component browser suite (`tests/fixtures/cards.html`, requires `npm run dev`):
-  ```sh
-  node tests/cards.browser.mjs
-  ```
-- WebGL lifecycle & disposal check:
-  ```sh
-  node --test tests/world-lifecycle.browser.mjs
-  ```
+## Deploy
+
+The workflow in `.github/workflows/deploy.yml` installs dependencies, runs unit tests, builds `dist`, and deploys it to GitHub Pages when `main` is pushed. Pages must use **GitHub Actions** as its source.
+
+```sh
+git push -u origin main
+```
+
+Site: https://blone16.github.io/christmas-26/
+
+## Content and assets
+
+Edit `public/content/christmas.json` to change the five cards and the final greeting. Keep five unique card IDs and ornament IDs.
+
+- Scene models and referenced textures: `public/models/pack01/`.
+- Selected card artwork and its source notes: `public/illustrations/`.
+- Piano recording, attribution page, and license notes: `public/audio/`.
+- Spectral font and its license: `public/fonts/`.
+
+Keep the visible music credit and the attribution page when publishing.
+
+## Checks
+
+```sh
+npm test
+npm run build
+```
+
+With the development server running:
+
+```sh
+npm run test:browser
+node scripts/check-audio.mjs
+node scripts/check-all-baubles.mjs
+node scripts/check-pencil-cards.mjs
+```
+
+Browser checks require Google Chrome. Screenshots and generated reports are ignored by Git.

@@ -1,39 +1,60 @@
+
 {
   "version": 1,
   "cards": [
     {
       "id": "card-1",
       "ornamentId": "bauble-1",
-      "title": "First Lights",
-      "body": "May the warm golden glow tonight brighten every quiet corner of your home and heart."
+      "title": "Nước",
+      "body": "Ngày có bận đến mấy,\nchị cũng nhớ uống đủ nước nhen.\nMải làm gì thì cũng đừng quên nha.",
+      "language": "vi",
+      "illustration": 0,
+      "tag": "Một ngụm ấm",
+      "note": ""
     },
     {
       "id": "card-2",
       "ornamentId": "bauble-2",
-      "title": "Winter Warmth",
-      "body": "In the crisp winter chill, may you always find warm tea, bright laughter, and peaceful company."
+      "title": "Bữa ăn",
+      "body": "Hy vọng hôm nào chị cũng có\nthời gian ăn một bữa thật ngon.\nCông việc nhiều mấy thì cũng phải no bụng đã.",
+      "language": "vi",
+      "illustration": 1,
+      "tag": "Một bữa ngon",
+      "note": ""
     },
     {
       "id": "card-3",
       "ornamentId": "bauble-3",
-      "title": "Wishes Beneath the Tree",
-      "body": "Each shimmering bauble carries a gentle wish: may every hope you hold close come into bloom."
+      "title": "Nghỉ một chút",
+      "body": "Mong chị nhớ nghỉ một chút\nkhi thấy mệt. Rời màn hình,\nthả lỏng vai và hít thở thôi.",
+      "language": "vi",
+      "illustration": 2,
+      "tag": "Một khoảng nghỉ",
+      "note": ""
     },
     {
       "id": "card-4",
       "ornamentId": "bauble-4",
-      "title": "Gathered Together",
-      "body": "May these final days of the year slow down enough for you to savor every moment with the ones you love."
+      "title": "Một bài nhạc",
+      "body": "Sẽ có những hôm chẳng vui cho lắm,\nchị thử bật một bài mình thích lên.\nMọi chuyện tính sau.",
+      "language": "vi",
+      "illustration": 3,
+      "tag": "Một bài nhạc",
+      "note": ""
     },
     {
       "id": "card-5",
       "ornamentId": "bauble-5",
-      "title": "Peaceful Carols",
-      "body": "As holiday melodies drift through the air, may you keep a bright spirit and a gentle heart."
+      "title": "Giấc ngủ",
+      "body": "Mong chị ngủ đủ sau một ngày\ndài. Việc còn lại để mai nhen,\nhôm nay như vậy là đủ rồi.",
+      "language": "vi",
+      "illustration": 4,
+      "tag": "Một giấc ngủ ngon",
+      "note": ""
     }
   ],
   "finale": {
     "title": "Merry Christmas",
-    "body": "Under a starlit winter sky, wishing you a peaceful, warm, and joyful holiday season."
+    "body": "Gửi chị một chút không khí Giáng sinh giữa những ngày cuối năm bận rộn. Với em, chị là người mà chỉ cần nhìn thấy thôi cũng thấy nhẹ lòng hơn. Cảm ơn chị vì sự dịu dàng và năng lượng tích cực chị mang đến. Mong những điều tốt đẹp cũng sẽ tìm đến chị, để chị luôn cảm thấy bình yên và được trân trọng, không chỉ trong mùa Noel này. Giáng sinh vui vẻ nhé chị!"
   }
 }

@@ -1,3 +1,4 @@
+import { assetUrl } from "./asset-url.js";
 import * as THREE from "three";
 
 const PANEL_WIDTH = 1.0;
@@ -6,15 +7,46 @@ const PANEL_THICKNESS = 0.016;
 const CARD_DISTANCE = 2.6;
 const OPEN_DURATION = 0.65;
 const CLOSE_DURATION = 0.95;
+const SHRINK_DURATION = 0.42;
 const TEX_WIDTH = 1024;
 const TEX_HEIGHT = 1408;
 const FONT_FAMILY = '"Christmas Spectral", Georgia, serif';
 
 const COLOR_SKY = "#151a2d";
-const COLOR_CREAM = "#fff8ec";
-const COLOR_GOLD = "#d5bc86";
-const COLOR_TITLE = "#71302f";
-const COLOR_BODY = "#282019";
+const COLOR_CREAM = "#f3e8d3";
+const COLOR_GOLD = "#ac9166";
+const COLOR_TITLE = "#714b3c";
+const COLOR_BODY = "#50402f";
+
+function drawPaper(ctx, w, h) {
+  ctx.fillStyle = COLOR_CREAM;
+  ctx.fillRect(0, 0, w, h);
+  const shade = ctx.createRadialGradient(
+    w / 2,
+    h / 2,
+    w * 0.2,
+    w / 2,
+    h / 2,
+    h * 0.7,
+  );
+  shade.addColorStop(0, "rgba(153, 114, 57, 0)");
+  shade.addColorStop(1, "rgba(153, 114, 57, 0.08)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(81, 59, 34, 0.055)";
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillRect((i * 173.31) % w, (i * 97.73) % h, 1.3, 1.3);
+  }
+}
+
+function drawClassicFrame(ctx, w, h, double = false) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(162, 133, 91, 0.55)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(65, 65, w - 130, h - 130);
+  if (double) ctx.strokeRect(72, 72, w - 144, h - 144);
+  ctx.restore();
+}
 
 /**
  * Computes the cover fold angle and card scale for a normalized animation progress [0, 1].
@@ -123,22 +155,9 @@ function drawCoverFront(canvas) {
   const w = canvas.width;
   const h = canvas.height;
 
-  const grad = ctx.createRadialGradient(
-    w * 0.5,
-    h * 0.45,
-    40,
-    w * 0.5,
-    h * 0.5,
-    w * 0.85,
-  );
-  grad.addColorStop(0, "#1f2744");
-  grad.addColorStop(1, COLOR_SKY);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-
-  drawGoldFrame(ctx, w, h, 48);
-  drawGoldStar(ctx, w * 0.5, h * 0.42, 110, 26, 8);
-  drawGoldStar(ctx, w * 0.5, h * 0.42, 54, 16, 4);
+  drawPaper(ctx, w, h);
+  drawClassicFrame(ctx, w, h, true);
+  drawGoldStar(ctx, w * 0.5, h * 0.42, 64, 16, 4);
 
   ctx.save();
   ctx.fillStyle = COLOR_GOLD;
@@ -149,13 +168,12 @@ function drawCoverFront(canvas) {
   ctx.restore();
 }
 
-function drawCoverInside(canvas) {
+function drawCoverInside(canvas, card, image) {
   const ctx = canvas.getContext("2d");
   const w = canvas.width;
   const h = canvas.height;
 
-  ctx.fillStyle = COLOR_CREAM;
-  ctx.fillRect(0, 0, w, h);
+  drawPaper(ctx, w, h);
 
   // Subtle fold shadow on the right edge (the spine side when open)
   const spineGrad = ctx.createLinearGradient(w - 56, 0, w, 0);
@@ -164,17 +182,50 @@ function drawCoverInside(canvas) {
   ctx.fillStyle = spineGrad;
   ctx.fillRect(w - 56, 0, 56, h);
 
-  drawGoldFrame(ctx, w, h, 48);
-  drawGoldStar(ctx, w * 0.5, h * 0.5, 42, 12, 8);
+  drawClassicFrame(ctx, w, h, true);
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.fillStyle = COLOR_TITLE;
+  ctx.font = `600 24px ${FONT_FAMILY}`;
+  ctx.fillText("A LITTLE CHRISTMAS", w * 0.5, 165);
+  const index = Math.max(0, Math.min(4, card?.illustration ?? 0));
+  if (image?.complete && image.naturalWidth) {
+    const tile = image.naturalWidth / 3;
+    ctx.filter = "sepia(0.16) saturate(0.78)";
+    ctx.drawImage(
+      image,
+      (index % 3) * tile,
+      Math.floor(index / 3) * tile,
+      tile,
+      tile,
+      w * 0.08,
+      h * 0.22,
+      w * 0.84,
+      w * 0.84,
+    );
+    ctx.filter = "none";
+  } else {
+    drawGoldStar(ctx, w * 0.5, h * 0.5, 42, 12, 4);
+  }
+  ctx.font = `600 37px ${FONT_FAMILY}`;
+  ctx.fillStyle = "#7d6347";
+  ctx.fillText(card?.tag ?? "", w * 0.5, h * 0.82);
+  ctx.font = `600 24px ${FONT_FAMILY}`;
+  if (card)
+    ctx.fillText(
+      `${String(index + 1).padStart(2, "0")} / 05`,
+      w * 0.5,
+      h - 115,
+    );
+  ctx.restore();
 }
 
-function drawInsidePage(canvas, card) {
+function drawInsidePage(canvas, card, compact = false) {
   const ctx = canvas.getContext("2d");
   const w = canvas.width;
   const h = canvas.height;
 
-  ctx.fillStyle = COLOR_CREAM;
-  ctx.fillRect(0, 0, w, h);
+  drawPaper(ctx, w, h);
 
   // Subtle fold shadow along the left spine
   const spineGrad = ctx.createLinearGradient(0, 0, 64, 0);
@@ -183,21 +234,20 @@ function drawInsidePage(canvas, card) {
   ctx.fillStyle = spineGrad;
   ctx.fillRect(0, 0, 64, h);
 
-  drawGoldFrame(ctx, w, h, 48);
-  drawGoldStar(ctx, w * 0.5, 130, 26, 8, 8);
+  drawClassicFrame(ctx, w, h);
 
   const padX = 112;
   const contentWidth = w - padX * 2;
-  const topY = 190;
-  const bottomY = h - 108;
+  const topY = compact ? 260 : 390;
+  const bottomY = h - 240;
   const maxHeight = bottomY - topY;
 
   const titleText = String(card?.title ?? "").trim();
   const bodyText = String(card?.body ?? "").trim();
 
   // Auto-fit title & body sizes so long messages fit cleanly
-  let titleSize = 56;
-  let bodySize = 36;
+  let titleSize = compact ? 100 : 88;
+  let bodySize = compact ? 76 : 48;
   let layout = null;
 
   for (let step = 0; step < 10; step += 1) {
@@ -213,7 +263,7 @@ function drawInsidePage(canvas, card) {
       : [];
     const bodyLineHeight = Math.round(bodySize * 1.48);
 
-    const dividerGap = titleLines.length && bodyLines.length ? 48 : 0;
+    const dividerGap = titleLines.length && bodyLines.length ? 100 : 0;
     const totalHeight =
       titleLines.length * titleLineHeight +
       dividerGap +
@@ -235,6 +285,16 @@ function drawInsidePage(canvas, card) {
   }
 
   let cursorY = topY + Math.max(0, (maxHeight - layout.totalHeight) * 0.35);
+  ctx.save();
+  ctx.fillStyle = COLOR_TITLE;
+  ctx.textAlign = "center";
+  ctx.font = `600 ${compact ? 34 : 25}px ${FONT_FAMILY}`;
+  ctx.fillText(
+    card?.language === "vi" ? "MỘT LỜI NHẮC NHỎ" : "A LITTLE REMINDER",
+    w * 0.5,
+    cursorY - 105,
+  );
+  ctx.restore();
 
   if (layout.titleLines.length) {
     ctx.save();
@@ -255,9 +315,12 @@ function drawInsidePage(canvas, card) {
     ctx.strokeStyle = COLOR_GOLD;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(w * 0.3, ruleY);
-    ctx.lineTo(w * 0.7, ruleY);
+    ctx.moveTo(w * 0.41, ruleY);
+    ctx.lineTo(w * 0.48, ruleY);
+    ctx.moveTo(w * 0.52, ruleY);
+    ctx.lineTo(w * 0.59, ruleY);
     ctx.stroke();
+    drawGoldStar(ctx, w * 0.5, ruleY, 7, 4, 4);
     ctx.restore();
     cursorY += layout.dividerGap;
   }
@@ -276,6 +339,19 @@ function drawInsidePage(canvas, card) {
     }
     ctx.restore();
   }
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#8a7357";
+  ctx.font = `600 ${compact ? 38 : 30}px ${FONT_FAMILY}`;
+  const noteLines = wrapTextLines(ctx, card?.note ?? "", contentWidth);
+  const noteY = Math.min(cursorY + 80, h - 200 - noteLines.length * 44);
+  noteLines.forEach((line, index) =>
+    ctx.fillText(line, w / 2, noteY + index * 44),
+  );
+  ctx.font = `600 24px ${FONT_FAMILY}`;
+  if (card?.language === "vi")
+    ctx.fillText("12/2026", w / 2, h - 120);
+  ctx.restore();
 }
 
 function createCanvasTexture(doc, width, height) {
@@ -288,7 +364,13 @@ function createCanvasTexture(doc, width, height) {
   return { canvas, texture };
 }
 
-export function createCard3D({ world, root, reducedMotion = false, onClose }) {
+export function createCard3D({
+  world,
+  root,
+  reducedMotion = false,
+  onClose,
+  onCloseStart,
+}) {
   const doc = root.ownerDocument;
   const view = doc.defaultView;
   const listeners = new AbortController();
@@ -390,8 +472,21 @@ export function createCard3D({ world, root, reducedMotion = false, onClose }) {
 
   let mode = "hidden"; // "hidden" | "opening" | "open" | "closing"
   let progress = 0;
+  let closeElapsed = 0;
+  let closeStartProgress = 0;
+  let exitScale = 1;
   let currentCard = null;
   let disposed = false;
+  const illustration =
+    typeof view?.Image === "function" ? new view.Image() : null;
+  if (illustration) {
+    illustration.onload = () => {
+      if (disposed || !currentCard || mode === "hidden") return;
+      redrawTextures(currentCard);
+      world.invalidate();
+    };
+    illustration.src = assetUrl("illustrations/pencil-cards.webp");
+  }
 
   const forward = new THREE.Vector3();
 
@@ -418,15 +513,15 @@ export function createCard3D({ world, root, reducedMotion = false, onClose }) {
       (visibleWidth * 0.88) / (1.92 * PANEL_WIDTH),
       (visibleHeight * 0.78) / PANEL_HEIGHT,
     );
-    cardGroup.scale.setScalar(fitScale * cardScale);
+    cardGroup.scale.setScalar(fitScale * cardScale * exitScale);
   }
 
   function redrawTextures(card) {
-    drawInsidePage(pageCanvasTex.canvas, card);
+    drawInsidePage(pageCanvasTex.canvas, card, world.camera.aspect < 0.8);
     pageCanvasTex.texture.needsUpdate = true;
     drawCoverFront(coverFrontCanvasTex.canvas);
     coverFrontCanvasTex.texture.needsUpdate = true;
-    drawCoverInside(coverInsideCanvasTex.canvas);
+    drawCoverInside(coverInsideCanvasTex.canvas, card, illustration);
     coverInsideCanvasTex.texture.needsUpdate = true;
   }
 
@@ -457,9 +552,22 @@ export function createCard3D({ world, root, reducedMotion = false, onClose }) {
     }
 
     if (mode === "closing") {
-      progress = Math.max(0, progress - dt / CLOSE_DURATION);
+      closeElapsed += dt;
+      const foldDuration = CLOSE_DURATION * closeStartProgress;
+      const fold =
+        foldDuration > 0
+          ? THREE.MathUtils.smoothstep(closeElapsed / foldDuration, 0, 1)
+          : 1;
+      progress = closeStartProgress * (1 - fold);
+      exitScale =
+        1 -
+        THREE.MathUtils.smoothstep(
+          (closeElapsed - foldDuration) / SHRINK_DURATION,
+          0,
+          1,
+        );
       updatePose();
-      if (progress <= 0) {
+      if (closeElapsed >= foldDuration + SHRINK_DURATION) {
         finishClose();
       }
       return;
@@ -471,7 +579,9 @@ export function createCard3D({ world, root, reducedMotion = false, onClose }) {
 
   function show(card) {
     if (disposed) return;
+    exitScale = 1;
     currentCard = card;
+    srCard.lang = card?.language ?? "en";
     srTitle.textContent = card?.title ?? "";
     srBody.textContent = card?.body ?? "";
     srCard.hidden = false;
@@ -505,6 +615,7 @@ export function createCard3D({ world, root, reducedMotion = false, onClose }) {
 
   function close() {
     if (disposed || mode === "hidden" || mode === "closing") return;
+    onCloseStart?.();
     closeButton.hidden = true;
 
     if (reducedMotion) {
@@ -513,6 +624,8 @@ export function createCard3D({ world, root, reducedMotion = false, onClose }) {
     }
 
     mode = "closing";
+    closeElapsed = 0;
+    closeStartProgress = progress;
     world.setAnimationActive(ANIM_KEY, true);
   }
 
@@ -533,6 +646,7 @@ export function createCard3D({ world, root, reducedMotion = false, onClose }) {
     "resize",
     () => {
       if (!disposed && mode !== "hidden") {
+        if (currentCard) redrawTextures(currentCard);
         updatePose();
         world.invalidate();
       }
@@ -543,6 +657,7 @@ export function createCard3D({ world, root, reducedMotion = false, onClose }) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    if (illustration) illustration.onload = null;
     mode = "hidden";
     world.setAnimationActive(ANIM_KEY, false);
     unsubscribeFrame();

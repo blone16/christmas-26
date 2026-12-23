@@ -4,6 +4,7 @@ import {
   MORPH_DURATION,
   createStardustMorph,
   getMorphParticleState,
+  getMorphRevealProgress,
   sampleTargetLayout,
 } from "../src/stardust-morph.js";
 
@@ -89,6 +90,31 @@ test("sampleTargetLayout allocates overflowing start coords and text, button, de
     (p) => p.startX < 0 || p.startX > 1440 || p.startY < 0 || p.startY > 1000,
   );
   assert.ok(outOfBoundsStarts.length > 0);
+});
+
+test("UI crossfade starts after all delayed particles arrive and shares their fade clock", () => {
+  const particles = sampleTargetLayout({
+    viewport: { width: 1440, height: 1000 },
+    textPoints: [{ x: 720, y: 450 }],
+    buttonRect: { left: 620, top: 610, width: 200, height: 48 },
+    decorRects: [{ role: "tl", left: 0, top: 0, width: 180, height: 150 }],
+  }).filter((particle) => particle.kind !== "ambient");
+
+  assert.equal(getMorphRevealProgress(0.8), 0);
+  assert.equal(getMorphRevealProgress(0.84), 0);
+  assert.equal(getMorphRevealProgress(1), 1);
+  for (const particle of particles) {
+    const arrival = getMorphParticleState(0.84, particle);
+    assert.ok(Math.abs(arrival.x - particle.targetX) < 1e-6);
+    assert.ok(Math.abs(arrival.y - particle.targetY) < 1e-6);
+    assert.ok(arrival.alpha > 0.9);
+    const handoff = getMorphParticleState(0.92, particle);
+    assert.ok(
+      Math.abs(
+        handoff.alpha / arrival.alpha + getMorphRevealProgress(0.92) - 1,
+      ) < 1e-6,
+    );
+  }
 });
 
 test("createStardustMorph completes synchronously under reducedMotion or mock DOM and cleans up canvas", () => {

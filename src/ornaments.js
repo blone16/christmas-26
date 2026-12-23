@@ -205,6 +205,11 @@ function extractRemainingCandyClusters(geometry, candyMaterialIndices) {
     clusters.push({
       center: center.clone(),
       maxDim: Math.max(size.x, size.y, size.z, 0.1),
+      bounds: box.clone(),
+      vertices: queue.flatMap((triId) => {
+        const first = candyTriangles[triId].v;
+        return [first, first + 1, first + 2];
+      }),
     });
   }
   return clusters;
@@ -363,6 +368,7 @@ export function createOrnaments({
   world,
   layout,
   onSelect,
+  onTap,
   reducedMotion = false,
 }) {
   const { scene, camera, renderer } = world;
@@ -403,6 +409,7 @@ export function createOrnaments({
     : updatedToysMats[0];
 
   const extraHalos = [];
+  const extraBaubles = [];
   for (const cluster of extractRemainingCandyClusters(
     remaining,
     candyMaterialIndices,
@@ -415,7 +422,77 @@ export function createOrnaments({
     });
     toys.add(pair.inner, pair.outer);
     extraHalos.push(pair);
+    registerBauble(toys, remaining, cluster, [pair.inner, pair.outer]);
   }
+
+  function registerBauble(owner, geometry, cluster, sprites = []) {
+    const proxy = new THREE.Object3D();
+    proxy.geometry = { boundingBox: cluster.bounds };
+    const positions = geometry.getAttribute("position");
+    const normals = geometry.getAttribute("normal");
+    const original = cluster.vertices.map((index) =>
+      new THREE.Vector3().fromBufferAttribute(positions, index),
+    );
+    const originalNormals = normals
+      ? cluster.vertices.map((index) =>
+          new THREE.Vector3().fromBufferAttribute(normals, index),
+        )
+      : null;
+    const point = new THREE.Vector3();
+    extraBaubles.push({
+      owner,
+      proxy,
+      vertices: new Set(cluster.vertices),
+      apply(resting = false) {
+        cluster.vertices.forEach((index, i) => {
+          point.copy(original[i]);
+          if (!resting)
+            point.applyQuaternion(proxy.quaternion).add(proxy.position);
+          positions.setXYZ(index, point.x, point.y, point.z);
+          if (normals) {
+            point.copy(originalNormals[i]);
+            if (!resting) point.applyQuaternion(proxy.quaternion);
+            normals.setXYZ(index, point.x, point.y, point.z);
+          }
+        });
+        positions.needsUpdate = true;
+        if (normals) normals.needsUpdate = true;
+        for (const sprite of sprites)
+          sprite.position
+            .copy(cluster.center)
+            .applyQuaternion(proxy.quaternion)
+            .add(proxy.position);
+      },
+    });
+  }
+
+  // Every other tree retains its original colors and materials. Clone only its
+  // geometry, so moving a decoration never changes a shared model resource.
+  const decorativeTrees = [];
+  scene.traverse((mesh) => {
+    if (!mesh.isMesh || mesh === toys || !/tree.*toys/i.test(mesh.name)) return;
+    const materials = Array.isArray(mesh.material)
+      ? mesh.material
+      : [mesh.material];
+    const indices = new Set(
+      materials.flatMap((material, index) =>
+        material?.name === "Candy" ? [index] : [],
+      ),
+    );
+    if (!indices.size) return;
+    const original = mesh.geometry;
+    const geometry = original.index
+      ? original.toNonIndexed()
+      : original.clone();
+    const clusters = extractRemainingCandyClusters(geometry, indices);
+    if (!clusters.length) {
+      geometry.dispose();
+      return;
+    }
+    mesh.geometry = geometry;
+    decorativeTrees.push({ mesh, original, geometry });
+    for (const cluster of clusters) registerBauble(mesh, geometry, cluster);
+  });
 
   const idsByObject = new Map();
   const halos = new Map();
@@ -447,9 +524,33 @@ export function createOrnaments({
     typeof world.onFrame === "function" &&
     typeof world.setAnimationActive === "function";
   let enabled = false;
+  let interactive = true;
   let disposed = false;
   let glowActive = false;
   let pulseElapsed = 0;
+  const shakes = new Map();
+  const shakeAnimation = Symbol("ornament tap shake");
+  const shakeAxis = new THREE.Vector3(0, 0, 1);
+  const shakeOffset = new THREE.Vector3();
+
+  function shake(mesh, apply) {
+    if (!canPulse) return;
+    const previous = shakes.get(mesh);
+    if (previous) {
+      mesh.position.copy(previous.position);
+      mesh.quaternion.copy(previous.quaternion);
+    }
+    const anchor = mesh.geometry.boundingBox.getCenter(new THREE.Vector3());
+    anchor.y = mesh.geometry.boundingBox.max.y;
+    shakes.set(mesh, {
+      anchor,
+      position: mesh.position.clone(),
+      quaternion: mesh.quaternion.clone(),
+      elapsed: 0,
+      apply,
+    });
+    world.setAnimationActive(shakeAnimation, true);
+  }
 
   function applyGlowState(active, pulse = 1) {
     glowUniform.value = active ? GLOW_BRIGHTNESS_BOOST * pulse : 1;
@@ -470,17 +571,50 @@ export function createOrnaments({
 
   const unsubscribeFrame = canPulse
     ? world.onFrame((deltaSeconds) => {
-        if (disposed || !glowActive) return;
+        if (disposed) return;
         if (!Number.isFinite(deltaSeconds)) return;
-        pulseElapsed += Math.max(0, Math.min(deltaSeconds, 0.5));
-        const pulse =
-          1 + GLOW_PULSE_AMPLITUDE * Math.sin(pulseElapsed * GLOW_PULSE_SPEED);
-        applyGlowState(true, pulse);
+        if (glowActive) {
+          pulseElapsed += Math.max(0, Math.min(deltaSeconds, 0.5));
+          const pulse =
+            1 +
+            GLOW_PULSE_AMPLITUDE * Math.sin(pulseElapsed * GLOW_PULSE_SPEED);
+          applyGlowState(true, pulse);
+        }
+        for (const [mesh, motion] of shakes) {
+          motion.elapsed += Math.max(0, Math.min(deltaSeconds, 0.1));
+          const angle =
+            0.14 *
+            Math.sin(motion.elapsed * 24) *
+            Math.exp(-motion.elapsed * 5) *
+            Math.max(0, 1 - motion.elapsed / 0.65);
+          mesh.quaternion
+            .copy(motion.quaternion)
+            .multiply(
+              new THREE.Quaternion().setFromAxisAngle(shakeAxis, angle),
+            );
+          mesh.position
+            .copy(motion.position)
+            .add(
+              shakeOffset
+                .copy(motion.anchor)
+                .applyQuaternion(motion.quaternion),
+            );
+          mesh.position.sub(
+            shakeOffset.copy(motion.anchor).applyQuaternion(mesh.quaternion),
+          );
+          if (motion.elapsed >= 0.65) {
+            mesh.position.copy(motion.position);
+            mesh.quaternion.copy(motion.quaternion);
+            shakes.delete(mesh);
+          }
+          motion.apply?.(motion.elapsed >= 0.65);
+        }
+        world.setAnimationActive(shakeAnimation, shakes.size > 0);
       })
     : null;
 
   function tap(event) {
-    if (!enabled) return;
+    if (disposed || !interactive) return;
     const rect = canvas.getBoundingClientRect();
     if (
       event.clientX < rect.left ||
@@ -519,12 +653,30 @@ export function createOrnaments({
       });
 
     const id = idsByObject.get(firstVisibleHit?.object);
-    if (id !== undefined) onSelect(id);
+    if (id !== undefined) {
+      shake(firstVisibleHit.object);
+      onTap?.(id);
+      if (enabled) onSelect(id);
+    } else if (firstVisibleHit) {
+      const extra = extraBaubles.find(
+        (bauble) =>
+          bauble.owner === firstVisibleHit.object &&
+          bauble.vertices.has(firstVisibleHit.faceIndex * 3),
+      );
+      if (extra) {
+        shake(extra.proxy, extra.apply);
+        onTap?.(null);
+        if (enabled) onSelect(null);
+      }
+    }
   }
 
   const tracker = createTapTracker({ onTap: tap });
   function pointerDown(event) {
-    tracker.pointerDown(event, enabled && event.target === canvas);
+    tracker.pointerDown(
+      event,
+      !disposed && interactive && event.target === canvas,
+    );
   }
   // Observe the whole gesture, including other touches and releases outside the canvas.
   document.addEventListener("pointerdown", pointerDown, true);
@@ -562,6 +714,10 @@ export function createOrnaments({
       enabled = !disposed && value;
       if (!enabled) tracker.invalidate();
     },
+    setInteractive(value) {
+      interactive = !disposed && Boolean(value);
+      if (!interactive) tracker.invalidate();
+    },
     getObject(id) {
       return objects.get(id);
     },
@@ -569,10 +725,14 @@ export function createOrnaments({
       if (disposed) return;
       disposed = true;
       enabled = false;
+      interactive = false;
       glowActive = false;
       if (canPulse) {
         world.setAnimationActive(GLOW_PULSE_ANIM, false);
+        world.setAnimationActive(shakeAnimation, false);
       }
+      shakes.clear();
+      extraBaubles.length = 0;
       unsubscribeFrame?.();
       tracker.reset();
       document.removeEventListener("pointerdown", pointerDown, true);
@@ -615,6 +775,11 @@ export function createOrnaments({
       replacedRemainingCandyMaterials.length = 0;
       toys.geometry = source;
       remaining.dispose();
+      for (const { mesh, original, geometry } of decorativeTrees) {
+        mesh.geometry = original;
+        geometry.dispose();
+      }
+      decorativeTrees.length = 0;
       world.invalidate();
     },
   };

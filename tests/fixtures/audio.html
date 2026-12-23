@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Audio check</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <button id="enter">Enter</button><button id="effect">Effect</button>
+    <div id="audio-root"></div>
+    <script type="module">
+      import { createAudio } from "/src/audio.js";
+      window.audioHarness = createAudio({
+        root: document.querySelector("#audio-root"),
+      });
+      document
+        .querySelector("#effect")
+        .addEventListener("click", () => window.audioHarness.play("correct"));
+    </script>
+  </body>
+</html>

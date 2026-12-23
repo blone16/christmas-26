@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 export const FINALE_SECONDS = 4.2;
 
-const VORTEX_COUNT = 4000;
-const OVERFLOW_COUNT = 1800;
+const VORTEX_COUNT = 1500;
+const OVERFLOW_COUNT = 900;
 const BOKEH_COUNT = 64;
 const CAMERA_AZIMUTH_SWEEP_RAD = 0.42;
 const clamp = THREE.MathUtils.clamp;
@@ -101,7 +101,7 @@ export function getVortexPhaseWeights(progress) {
 }
 
 /**
- * Build the rising helical golden stardust particle system centered on the island.
+ * Build gently orbiting golden stardust centered on the island.
  */
 function createVortexPoints() {
   const positions = new Float32Array(VORTEX_COUNT * 3);
@@ -154,6 +154,7 @@ function createVortexPoints() {
     blending: THREE.AdditiveBlending,
     toneMapped: false,
     uniforms: {
+      uSpawnExtent: { value: 20 },
       uTime: { value: 0 },
       uOpacity: { value: 0 },
       uPixelRatio: { value: 1 },
@@ -167,6 +168,7 @@ function createVortexPoints() {
       attribute float aSpeed;
       attribute float aSize;
       attribute vec3 aColor;
+      uniform float uSpawnExtent;
       uniform float uTime;
       uniform float uPixelRatio;
       uniform float uMinDim;
@@ -177,10 +179,14 @@ function createVortexPoints() {
       void main() {
         float cycle = fract(aPhase + uTime * 0.14 * aSpeed);
         vEdgeFade = smoothstep(0.0, 0.14, cycle) * (1.0 - smoothstep(0.82, 1.0, cycle));
-        float y = mix(0.4, 14.5, cycle);
-        float r = aRadius * (0.75 + 0.42 * sin(cycle * 3.14159265) + 0.16 * cycle);
-        float theta = aAngle + uTime * (0.65 + 0.45 * aSpeed) + cycle * 4.2;
-        vec3 worldPos = vec3(cos(theta) * r, y, sin(theta) * r);
+        float y = mix(-uSpawnExtent, uSpawnExtent * 1.5, aPhase);
+        float angle = aAngle + uTime * (0.3 + aSpeed * 0.08);
+        float radius = aRadius / 11.5 * uSpawnExtent;
+        vec3 worldPos = vec3(
+          cos(angle) * radius,
+          y,
+          sin(angle) * radius
+        );
         vec4 mvPosition = modelViewMatrix * vec4(worldPos, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         float scale = mix(uViewportHeight, uMinDim, 0.35) * 0.42 * uPixelRatio;
@@ -294,7 +300,8 @@ function createOverflowDustPoints() {
         float lx = (aBaseNorm.x * expand + sin(uTime * aSwirl.x + aSwirl.y) * 0.08) * halfW;
         float ly = (aBaseNorm.y * expand + cos(uTime * aSwirl.x + aSwirl.y * 1.2) * 0.08) * halfH;
         vec4 viewPos = vec4(lx, ly, -depth, 1.0);
-        gl_Position = projectionMatrix * viewPos;
+        // Position directly in viewport space with overscan on every edge.
+        gl_Position = vec4(lx / halfW, ly / halfH, 0.0, 1.0);
         float scale = mix(uViewportHeight, uMinDim, 0.45) * 0.26 * uPixelRatio;
         float pointSize = aSize * scale / max(depth, 2.5);
         gl_PointSize = clamp(pointSize, 2.5 * uPixelRatio, 34.0 * uPixelRatio);
@@ -576,6 +583,17 @@ export function createFinale({ world, reducedMotion = false }) {
   }
 
   function syncEffects({ time, vortexOpacity, overflowOpacity, bokehOpacity }) {
+    // Expand the original rising volume beyond the current camera frustum.
+    const distance = camera.position.distanceTo(vortex.points.position);
+    const halfHeight =
+      distance *
+      Math.tan(
+        THREE.MathUtils.degToRad(
+          (camera.getEffectiveFOV?.() ?? camera.fov) * 0.5,
+        ),
+      );
+    vortex.material.uniforms.uSpawnExtent.value =
+      Math.max(halfHeight, halfHeight * camera.aspect) * 1.6;
     vortex.material.uniforms.uTime.value = time;
     vortex.material.uniforms.uOpacity.value = vortexOpacity;
     overflowDust.syncCamera(camera, time, overflowOpacity);

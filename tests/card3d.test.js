@@ -226,8 +226,18 @@ test("createCard3D animates open and closes on Escape key", () => {
   assert.equal(world.activeCount, 1);
   assert.equal(closeCount, 0);
 
-  // Advance past close duration (0.95s total)
-  world.step(0.6);
+  // Folding finishes first; the closed card remains visible while it shrinks.
+  world.step(0.5);
+  assert.equal(coverPivot.rotation.y, 0);
+  assert.equal(cardGroup.visible, true);
+  assert.equal(closeCount, 0);
+  const foldedScale = cardGroup.scale.x;
+  world.step(0.2);
+  assert.ok(cardGroup.scale.x > 0 && cardGroup.scale.x < foldedScale);
+  assert.equal(cardGroup.visible, true);
+  assert.equal(closeCount, 0);
+  card3d.close(); // Duplicate close must not restart the shrink.
+  world.step(0.3);
   assert.equal(world.activeCount, 0);
   assert.equal(cardGroup.visible, false);
   assert.equal(closeCount, 1);
@@ -291,6 +301,7 @@ test("createCard3D renders English cover copy and cleanly resets when show() is 
   card3d.close();
   world.step(0.5);
   world.step(0.5);
+  world.step(0.42);
   assert.equal(world.activeCount, 0);
   assert.equal(cardGroup.visible, false);
   assert.equal(closeCount, 1);

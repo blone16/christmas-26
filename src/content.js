@@ -1,3 +1,4 @@
+import { assetUrl } from "./asset-url.js";
 const allowedOrnamentIds = new Set([
   "bauble-1",
   "bauble-2",
@@ -91,7 +92,7 @@ export function validateContent(input) {
  * @param {string} [url]
  * @returns {Promise<ChristmasContent>}
  */
-export async function loadContent(url = "/content/christmas.json") {
+export async function loadContent(url = assetUrl("content/christmas.json")) {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(
